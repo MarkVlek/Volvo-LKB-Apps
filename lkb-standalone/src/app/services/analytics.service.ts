@@ -1,5 +1,5 @@
 import { Injectable, NgZone, OnDestroy } from '@angular/core';
-import { Subject } from 'rxjs';
+import { BehaviorSubject, Subject } from 'rxjs';
 import { HarmonyConfigService } from './harmony-config.service';
 
 /** Grouping axis for every event. Kept short and colon-free. */
@@ -38,6 +38,9 @@ export class AnalyticsService implements OnDestroy {
    *  a timeout is what actually releases the queue in ng serve and in MVision preview. */
   private static readonly SESSION_ID_TIMEOUT_MS = 3000;
 
+  /** See clearIdleTimer: keeps the countdown banner under the finger until the tap's click lands. */
+  private static readonly COUNTDOWN_HIDE_DELAY_MS = 500;
+
   private sessionId: string | null = null; // null while an id is being minted -> events queue
   private generation = 0;                  // bumped per session, so a stale answer can't clobber a newer one
   private pending: AnalyticsEvent[] = [];
@@ -46,6 +49,7 @@ export class AnalyticsService implements OnDestroy {
   /** Set when the idle timer has closed the session. The next interaction mints the new id. */
   private sessionClosed = false;
   private idleTimer: any = null;
+  private countdownTimer: any = null;
 
   /**
    * Fires when the idle timer closes a session — the visitor has walked away. AppComponent uses it
@@ -53,6 +57,12 @@ export class AnalyticsService implements OnDestroy {
    * so analytics stays free of UI concerns.
    */
   public readonly sessionEnded$ = new Subject<void>();
+
+  /**
+   * Seconds left on the optional "screen resets in N" countdown shown after the idle timeout and
+   * before the session ends; 0 while no countdown is running. Any touch cancels it.
+   */
+  public readonly countdown$ = new BehaviorSubject<number>(0);
 
   private readonly onInteraction = () => this.noteInteraction();
   private readonly interactionEvents = ['pointerdown', 'touchstart', 'keydown'];
@@ -64,11 +74,17 @@ export class AnalyticsService implements OnDestroy {
     this.openSession();
     this.listenForInteraction();
     this.restartIdleTimer();
+    // The timer above was armed before Harmony's params arrived, i.e. with the 180 s default.
+    // Re-arm it with the configured timeout (0 included) as soon as they are in.
+    this.harmonyConfig.loaded?.then(() => {
+      if (!this.sessionClosed) this.restartIdleTimer();
+    });
   }
 
   ngOnDestroy(): void {
     this.clearIdleTimer();
     this.sessionEnded$.complete();
+    this.countdown$.complete();
     this.interactionEvents.forEach(name =>
       document.removeEventListener(name, this.onInteraction, true));
   }
@@ -159,7 +175,8 @@ export class AnalyticsService implements OnDestroy {
     });
   }
 
-  private noteInteraction(): void {
+  /** Public so the screensaver can report the waking tap, which lands on its overlay, not here. */
+  noteInteraction(): void {
     // The session is rotated lazily — here, on the first touch after an idle close — so a kiosk
     // nobody is standing at never mints sessions that would contain only 'Session started'.
     if (this.sessionClosed) {
@@ -179,8 +196,28 @@ export class AnalyticsService implements OnDestroy {
     if (timeoutMs <= 0) return; // idle sessions disabled -> one session per boot
 
     this.zone.runOutsideAngular(() => {
-      this.idleTimer = setTimeout(() => this.closeIdleSession(), timeoutMs);
+      this.idleTimer = setTimeout(() => this.onIdleTimeout(), timeoutMs);
     });
+  }
+
+  private onIdleTimeout(): void {
+    this.idleTimer = null;
+    let remaining = this.harmonyConfig.idleCountdownSeconds;
+    if (!(remaining > 0) || this.sessionClosed) {
+      this.closeIdleSession();
+      return;
+    }
+
+    this.zone.run(() => this.countdown$.next(remaining));
+    this.countdownTimer = setInterval(() => {
+      remaining -= 1;
+      if (remaining > 0) {
+        this.zone.run(() => this.countdown$.next(remaining));
+        return;
+      }
+      this.clearIdleTimer();
+      this.closeIdleSession();
+    }, 1000);
   }
 
   private closeIdleSession(): void {
@@ -197,6 +234,16 @@ export class AnalyticsService implements OnDestroy {
     if (this.idleTimer !== null) {
       clearTimeout(this.idleTimer);
       this.idleTimer = null;
+    }
+    if (this.countdownTimer !== null) {
+      clearInterval(this.countdownTimer);
+      this.countdownTimer = null;
+    }
+    if (this.countdown$.value !== 0) {
+      // Hide the banner a beat later, not on touchdown: on a touch screen the click is aimed after
+      // the finger lifts, so removing the banner at once would hand the cancelling tap to whatever
+      // lies underneath it (a category, a car).
+      setTimeout(() => this.zone.run(() => this.countdown$.next(0)), AnalyticsService.COUNTDOWN_HIDE_DELAY_MS);
     }
   }
 }

@@ -36,11 +36,14 @@ describe('AnalyticsService', () => {
     return { resolveId, rejectId };
   }
 
-  function makeService(): AnalyticsService {
+  function makeService(countdownSeconds = 0): AnalyticsService {
     TestBed.configureTestingModule({
       providers: [
         AnalyticsService,
-        { provide: HarmonyConfigService, useValue: { sessionIdleTimeoutSeconds: IDLE_SECONDS } }
+        {
+          provide: HarmonyConfigService,
+          useValue: { sessionIdleTimeoutSeconds: IDLE_SECONDS, idleCountdownSeconds: countdownSeconds }
+        }
       ]
     });
     return TestBed.inject(AnalyticsService);
@@ -177,6 +180,74 @@ describe('AnalyticsService', () => {
       tick((IDLE_SECONDS - 1) * 1000);
       touch();
     }
+    expect(ended).toBe(0);
+
+    flush();
+  }));
+
+  it('shows the optional countdown after the idle timeout, then ends the session', fakeAsync(() => {
+    installLoader({ resolvesWith: 'id' });
+    const service = makeService(3);
+    const shown: number[] = [];
+    service.countdown$.subscribe(n => shown.push(n));
+    let ended = 0;
+    service.sessionEnded$.subscribe(() => ended++);
+
+    tick(IDLE_SECONDS * 1000);
+    expect(shown).toEqual([0, 3]);
+    expect(ended).toBe(0);
+
+    tick(3000);
+    expect(ended).toBe(1);
+    tick(500);
+    expect(shown).toEqual([0, 3, 2, 1, 0]);
+
+    flush();
+  }));
+
+  it('cancels the countdown on a touch and keeps the session open', fakeAsync(() => {
+    installLoader({ resolvesWith: 'id' });
+    const service = makeService(3);
+    let ended = 0;
+    service.sessionEnded$.subscribe(() => ended++);
+
+    tick(IDLE_SECONDS * 1000 + 1000);
+    expect(service.countdown$.value).toBe(2);
+
+    touch();
+    // Still up for a moment, so the tap's click lands on the banner and not on what is under it.
+    expect(service.countdown$.value).toBe(2);
+    tick(500);
+    expect(service.countdown$.value).toBe(0);
+
+    tick(5000);
+    expect(ended).toBe(0);
+    expect(sentEvents.some(e => e.params.details === 'Session ended (idle)')).toBeFalse();
+
+    service.ngOnDestroy();
+    flush();
+  }));
+
+  it('re-arms the idle timer with the configured timeout once Harmony params arrive', fakeAsync(() => {
+    installLoader({ resolvesWith: 'id' });
+    let markLoaded: () => void = () => { };
+    const config = {
+      sessionIdleTimeoutSeconds: 180,  // the default, before params arrive
+      idleCountdownSeconds: 0,
+      loaded: new Promise<void>(resolve => markLoaded = resolve),
+    };
+    TestBed.configureTestingModule({
+      providers: [AnalyticsService, { provide: HarmonyConfigService, useValue: config }]
+    });
+    const service = TestBed.inject(AnalyticsService);
+    let ended = 0;
+    service.sessionEnded$.subscribe(() => ended++);
+
+    config.sessionIdleTimeoutSeconds = 0; // configured: idle sessions off
+    markLoaded();
+    tick();
+
+    tick(10 * 60 * 1000);
     expect(ended).toBe(0);
 
     flush();

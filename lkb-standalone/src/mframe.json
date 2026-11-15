@@ -139,6 +139,50 @@
           "value": "180"
         }
       ]
+    },
+    {
+      "name": "Screensaver Settings",
+      "label": {
+        "en-US": {
+          "value": "Screensaver Settings",
+          "tooltip": "What the screen shows once a visitor has walked away (after the Session Idle Timeout)."
+        }
+      },
+      "params": [
+        {
+          "name": "ScreensaverVideo",
+          "label": {
+            "en-US": {
+              "value": "Screensaver Video",
+              "tooltip": "Plays full-screen when the screen goes idle; any tap removes it and shows the start screen. Empty = no screensaver (the screen just returns to the start screen). Starts after the Session Idle Timeout (Analytics Settings), so with that set to 0 there is no screensaver. Requires Screensaver Overlay Template."
+            }
+          },
+          "value": [],
+          "type": "mediaReference"
+        },
+        {
+          "name": "ScreensaverOverlayTemplate",
+          "label": {
+            "en-US": {
+              "value": "Screensaver Overlay Template",
+              "tooltip": "A screensaver-overlay template instance (the same one the Volvo navigation menu uses). It sits invisibly over the video and removes the screensaver on any tap. Required: without it the screensaver is not shown."
+            }
+          },
+          "value": [],
+          "type": "mediaReference"
+        },
+        {
+          "name": "IdleCountdownSeconds",
+          "label": {
+            "en-US": {
+              "value": "Countdown Seconds",
+              "tooltip": "Optional. Shows a 'screen resets in N' countdown for this many seconds after the Session Idle Timeout; any tap cancels it. 0 = no countdown."
+            }
+          },
+          "type": "int",
+          "value": 0
+        }
+      ]
     }
   ]
 }

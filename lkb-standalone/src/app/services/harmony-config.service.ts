@@ -14,8 +14,15 @@ import { Injectable } from '@angular/core';
 export class HarmonyConfigService {
 
   public params: Record<string, string> = {};
+  private screensaverVideo: any = null;
+  private screensaverOverlay: any = null;
+
+  /** Resolves once the Harmony params have been read (immediately in dev, without a player). */
+  public readonly loaded: Promise<void>;
+  private markLoaded: () => void = () => { };
 
   constructor() {
+    this.loaded = new Promise<void>(resolve => this.markLoaded = resolve);
     this.loadFromLoader();
   }
 
@@ -26,6 +33,7 @@ export class HarmonyConfigService {
     if (!loader) {
       console.warn('[HarmonyConfigService] window.Loader not available — using dev defaults.');
       this.params = this.devDefaults();
+      this.markLoaded();
       return;
     }
 
@@ -69,6 +77,19 @@ export class HarmonyConfigService {
           console.warn('[HarmonyConfigService] SessionIdleTimeout not found in mframe — using the default.');
         }
 
+        // Same defensive read for the screensaver: a stale mframe without these params just means
+        // no screensaver and no countdown, never a broken template.
+        try {
+          // Media ids are kept exactly as Harmony gives them (not stringified), the way the Volvo
+          // navigation menu passes them to the player.
+          this.screensaverVideo = p('Screensaver Settings', 'ScreensaverVideo')[0] ?? null;
+          this.screensaverOverlay = p('Screensaver Settings', 'ScreensaverOverlayTemplate')[0] ?? null;
+          this.params['IdleCountdownSeconds'] = String(p('Screensaver Settings', 'IdleCountdownSeconds'));
+        } catch {
+          console.warn('[HarmonyConfigService] Screensaver Settings not found in mframe — no screensaver.');
+        }
+
+        this.markLoaded();
         loader.ready();
       });
     } catch (e) {
@@ -139,6 +160,22 @@ export class HarmonyConfigService {
   get sessionIdleTimeoutSeconds(): number {
     const parsed = parseInt(this.params['SessionIdleTimeout'], 10);
     return Number.isFinite(parsed) && parsed >= 0 ? parsed : 180;
+  }
+
+  /** Media id of the screensaver video, or null for no screensaver. */
+  get screensaverVideoId(): any {
+    return this.screensaverVideo;
+  }
+
+  /** Media id of the screensaver-overlay template instance that dismisses the screensaver. */
+  get screensaverOverlayId(): any {
+    return this.screensaverOverlay;
+  }
+
+  /** Seconds of "screen resets in N" countdown after the idle timeout; 0 (the default) = none. */
+  get idleCountdownSeconds(): number {
+    const parsed = parseInt(this.params['IdleCountdownSeconds'], 10);
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
   }
 
   // ── Dev defaults ──────────────────────────────────────────────────────────
