@@ -3,6 +3,7 @@ import { Subject, Subscription } from 'rxjs';
 import { debounceTime } from 'rxjs/operators';
 import { describeCar, VolvoLeveransklarabilar } from '../models/LkbCategory';
 import { AnalyticsService } from '../../../services/analytics.service';
+import { LkbService, WaykeRange } from '../../../services/lkb.service';
 
 @Component({
   selector: 'app-lkb-finace-box',
@@ -14,9 +15,14 @@ export class LkbFinaceBoxComponent implements OnInit, AfterViewInit, OnDestroy {
 
   private subscriptions = new Subscription();
 
-  constructor(private analytics: AnalyticsService) { }
+  constructor(private analytics: AnalyticsService, private lkbService: LkbService) { }
 
+  /** Nominal and effective annual rate in percent, e.g. 7.55. Unset until the rate has loaded. */
   interestRate: number;
+  effectiveInterestRate: number;
+  /** Slider bounds from Wayke; null means the local defaults in the template apply. */
+  downPaymentRange: WaykeRange = null;
+  durationRange: WaykeRange = null;
   currentCost: number;
 
   installment: number = 84;
@@ -57,14 +63,29 @@ export class LkbFinaceBoxComponent implements OnInit, AfterViewInit, OnDestroy {
       // is populated. The template already guards (*ngIf and car?.), so match that here.
       if (!this.car) return;
 
-      this.interestRate = parseFloat(this.car.interestRate)
-      const monInt = this.interestRate / 1200;
-      const n = this.installment;
-      const i = Math.pow(1 + monInt, n);
-      this.startPrice = this.car.price * 0.2;
-      const payment = (this.car.price - this.startPrice) * monInt * i / (i - 1) || 0;
-      this.currentCost = Math.round(payment);
+      this.startPrice = Math.round(this.car.price * 0.2);
+      this.lkbService.getWaykePayment(this.car.waykeCarId, this.installment, this.startPrice).subscribe({
+        next: payment => {
+          this.downPaymentRange = payment.downPayment;
+          this.durationRange = payment.duration;
+          this.startPrice = Math.max(this.startPrice, payment.downPayment.min);
+          this.installment = Math.min(this.installment, payment.duration.max);
+          this.setRate(payment.interest * 100, payment.effectiveInterest * 100);
+        },
+        // Wayke unreachable: the inventory record's rate, else the Harmony fallback setting. With
+        // no fees, the effective rate is the nominal rate compounded monthly.
+        error: () => {
+          const rate = parseFloat(this.car.interestRate) || this.lkbService.getInterestRate();
+          this.setRate(rate, (Math.pow(1 + rate / 1200, 12) - 1) * 100);
+        }
+      });
     }, 100)
+  }
+
+  private setRate(interest: number, effectiveInterest: number) {
+    this.interestRate = Math.round(interest * 100) / 100;
+    this.effectiveInterestRate = Math.round(effectiveInterest * 100) / 100;
+    this.currentCost = this.calculateMonthlyPayment();
   }
 
   startChashChange(event: Event) {

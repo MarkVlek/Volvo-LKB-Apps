@@ -71,7 +71,7 @@ export class ScreensaverService implements OnDestroy {
   start(): void {
     const videoId = this.harmonyConfig.screensaverVideoId;
     const overlayId = this.harmonyConfig.screensaverOverlayId;
-    if (this.active || !videoId) return;
+    if (this.active || !videoId || !this.harmonyConfig.screensaverEnabled) return;
     if (!overlayId) {
       console.warn('[screensaver] Screensaver Video is set but Screensaver Overlay Template is not — '
         + 'nothing could dismiss it, so it is not started.');

@@ -268,3 +268,45 @@ describe('LkbService — Selekt detection', () => {
     expect(car({ manufacturer: 'BMW', hasManufacturerPackaging: true }).isSelekt).toBeFalse();
   });
 });
+
+describe('LkbService — Wayke ecom requests', () => {
+
+  let service: LkbService;
+  let http: HttpTestingController;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      imports: [HttpClientTestingModule],
+      providers: [
+        LkbService,
+        { provide: HarmonyConfigService, useValue: { waykeApiToken: 'token' } },
+        { provide: AnalyticsService, useValue: { track: () => { } } },
+      ]
+    });
+    service = TestBed.inject(LkbService);
+    http = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => http.verify());
+
+  // ecom.wayke.se answers a bare 404 to `Authorization: Bearer <key>` — the insurance failure seen
+  // in the field — and its CORS rules block an x-api-key header. So no key at all.
+  it('sends the insurance inquiry without any key header', () => {
+    service.getWaykeInsurance({}).subscribe();
+    const req = http.expectOne('https://ecom.wayke.se/insurance/inquiry');
+    expect(req.request.headers.has('Authorization')).toBeFalse();
+    expect(req.request.headers.has('x-api-key')).toBeFalse();
+    req.flush('{}');
+  });
+
+  it('looks up the payment for one vehicle and unwraps the response', () => {
+    let result: any;
+    service.getWaykePayment('car-1', 84, 61980).subscribe(r => result = r);
+    const req = http.expectOne('https://ecom.wayke.se/payment/car-1');
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({ duration: 84, downPayment: 61980 });
+    expect(req.request.headers.has('x-api-key')).toBeFalse();
+    req.flush({ successful: true, response: { interest: 0.0755, effectiveInterest: 0.0782 } });
+    expect(result.interest).toBe(0.0755);
+  });
+});

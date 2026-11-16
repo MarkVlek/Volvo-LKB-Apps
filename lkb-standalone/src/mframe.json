@@ -150,6 +150,17 @@
       },
       "params": [
         {
+          "name": "ScreensaverEnabled",
+          "label": {
+            "en-US": {
+              "value": "Screensaver Enabled",
+              "tooltip": "Turns the screensaver on or off. Off = after the Session Idle Timeout the screen only returns to the start screen, even when a Screensaver Video is set."
+            }
+          },
+          "type": "bool",
+          "value": true
+        },
+        {
           "name": "ScreensaverVideo",
           "label": {
             "en-US": {

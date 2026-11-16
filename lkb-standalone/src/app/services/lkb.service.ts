@@ -7,6 +7,15 @@ import { HarmonyConfigService } from './harmony-config.service';
 import { AnalyticsService } from './analytics.service';
 import * as dealerIds from '../../assets/js/Volvo_Wayke_Dealer_IDs.json';
 
+export interface WaykeRange { min: number; max: number; step: number; }
+
+export interface WaykePayment {
+  interest: number;
+  effectiveInterest: number;
+  duration: WaykeRange;
+  downPayment: WaykeRange;
+}
+
 @Injectable({ providedIn: 'root' })
 export class LkbService {
 
@@ -374,13 +383,25 @@ export class LkbService {
    * and injected here via HarmonyConfigService.inventoryApiUrl
    */
   getWaykeInsurance(message: any): Observable<any> {
-    console.log(message)
-    const headers = new HttpHeaders({
-      'Content-Type': 'application/json',
-      'Authorization': `Bearer ${this.harmonyConfig.waykeApiToken}`  // Uncomment when token is available
-    });
+    // No key: ecom.wayke.se answers a bare 404 to `Authorization: Bearer <key>`, and its CORS rules
+    // make the browser refuse an `x-api-key` header. It needs neither.
+    const headers = new HttpHeaders({ 'Content-Type': 'application/json' });
     const url = 'https://ecom.wayke.se/insurance/inquiry';
     return this.http.post(url, message, { headers, responseType: 'text' });
+  }
+
+  // ── Payment API ───────────────────────────────────────────────────────────
+  /**
+   * Wayke's loan calculation for one vehicle — the same figures wayke.se shows. The interest in
+   * the inventory record is a flat per-dealer value (or missing), so the rate must come from here.
+   * `interest` and `effectiveInterest` are fractions (0.0755 = 7.55%).
+   */
+  getWaykePayment(vehicleId: string, duration: number, downPayment: number): Observable<WaykePayment> {
+    // No key, for the same CORS reason as getWaykeInsurance().
+    const headers = new HttpHeaders({ 'Content-Type': 'application/json' });
+    const url = `https://ecom.wayke.se/payment/${encodeURIComponent(vehicleId)}`;
+    return this.http.post<{ response: WaykePayment }>(url, { duration, downPayment }, { headers })
+      .pipe(map(data => data.response));
   }
 
   // ── Config helpers ────────────────────────────────────────────────────────

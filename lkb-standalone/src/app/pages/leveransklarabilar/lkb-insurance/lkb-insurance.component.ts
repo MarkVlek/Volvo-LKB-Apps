@@ -1,6 +1,6 @@
 import { ChangeDetectorRef, Component, ElementRef, Input, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { FormGroup } from '@angular/forms';
-import { of, Subject, Subscription } from 'rxjs';
+import { Subject, Subscription } from 'rxjs';
 import { debounceTime } from 'rxjs/operators';
 import { LkbService } from '../../../services/lkb.service';
 import { AnalyticsService } from '../../../services/analytics.service';
@@ -66,6 +66,7 @@ export class LkbInsuranceComponent implements OnInit, OnDestroy {
 
   onSearch() {
     this.showSpinner = true;
+    this.error = false;
     // The request itself is the signal. The personnummer in searchValue is deliberately absent.
     this.analytics.track(true, 'Insurance',
       `User requested an insurance quote for ${describeCar(this.lkbService.selectedCar)}`);
@@ -116,31 +117,38 @@ export class LkbInsuranceComponent implements OnInit, OnDestroy {
       "vehicleId": this.waykeCarId
     }
 
-    of(this.lkbService.getWaykeInsurance(waykeBody).subscribe({
+    this.lkbService.getWaykeInsurance(waykeBody).subscribe({
       next: (data) => {
-        var insuranceDTO = JSON.parse(data);
-        this.insurances = insuranceDTO['response']['insurances']
-        this.insuranceError = false;
+        // A 200 can still carry no insurances (e.g. an unknown personnummer). Treat a missing,
+        // empty or unreadable answer as a failure rather than opening an empty result panel.
+        let insurances: LkbInsurance[] = [];
+        try {
+          insurances = JSON.parse(data)?.response?.insurances ?? [];
+        } catch { }
         this.analytics.track(false, 'Insurance',
-          `Insurance quote returned ${this.insurances?.length ?? 0} options`);
+          `Insurance quote returned ${insurances.length} options`);
+        if (insurances.length) {
+          this.insurances = insurances;
+          this.insuranceError = false;
+          this.lkbService.showInsurance = true;
+        } else {
+          this.showFailure();
+        }
+        this.showSpinner = false;
       },
       error: () => {
-        this.insuranceError = true;
-        this.lkbService.showInsurance = false;
-        this.showSpinner = false;
-        this.error = true;
         this.analytics.track(false, 'Insurance', 'Insurance quote failed');
-        setTimeout(() => {
-          this.error = false;
-        }, 5000);
-      },
-      complete: () => {
-        console.log('subscribed, complete')
-        this.insuranceError = false;
-        this.lkbService.showInsurance = true;
+        this.showFailure();
         this.showSpinner = false;
       }
-    }))
+    });
+  }
+
+  /** Keeps the form open with an error line under the button until the next attempt or close. */
+  private showFailure() {
+    this.insuranceError = true;
+    this.lkbService.showInsurance = false;
+    this.error = true;
   }
 
   changeMiles(event: number) {

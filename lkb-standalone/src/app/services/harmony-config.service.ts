@@ -88,6 +88,12 @@ export class HarmonyConfigService {
         } catch {
           console.warn('[HarmonyConfigService] Screensaver Settings not found in mframe — no screensaver.');
         }
+        // Read on its own: an mframe from before this switch existed must keep its screensaver on.
+        try {
+          this.params['ScreensaverEnabled'] = String(p('Screensaver Settings', 'ScreensaverEnabled'));
+        } catch {
+          // Missing switch = enabled (the default).
+        }
 
         this.markLoaded();
         loader.ready();
@@ -160,6 +166,11 @@ export class HarmonyConfigService {
   get sessionIdleTimeoutSeconds(): number {
     const parsed = parseInt(this.params['SessionIdleTimeout'], 10);
     return Number.isFinite(parsed) && parsed >= 0 ? parsed : 180;
+  }
+
+  /** Screensaver on/off switch. On unless explicitly set to false. */
+  get screensaverEnabled(): boolean {
+    return (this.params['ScreensaverEnabled'] ?? 'true').toLowerCase() !== 'false';
   }
 
   /** Media id of the screensaver video, or null for no screensaver. */

@@ -25,3 +25,25 @@ describe('HarmonyConfigService — configuration source', () => {
     expect(service.searchableBranchNames).toBe('');
   });
 });
+
+describe('HarmonyConfigService — screensaver switch', () => {
+
+  afterEach(() => delete (window as any).Loader);
+
+  function withSwitch(value: string | undefined): boolean {
+    delete (window as any).Loader;
+    const service = new HarmonyConfigService();
+    if (value === undefined) delete (service as any).params['ScreensaverEnabled'];
+    else (service as any).params['ScreensaverEnabled'] = value;
+    return service.screensaverEnabled;
+  }
+
+  it('is on by default, including for an mframe saved before the switch existed', () => {
+    expect(withSwitch(undefined)).toBeTrue();
+  });
+
+  it('follows the Harmony bool', () => {
+    expect(withSwitch('true')).toBeTrue();
+    expect(withSwitch('false')).toBeFalse();
+  });
+});

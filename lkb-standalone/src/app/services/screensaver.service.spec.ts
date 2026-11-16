@@ -10,7 +10,7 @@ describe('ScreensaverService', () => {
   let originalLoader: any;
   let noteInteraction: jasmine.Spy;
 
-  function makeService(config: { screensaverVideoId: any, screensaverOverlayId: any }) {
+  function makeService(config: { screensaverVideoId: any, screensaverOverlayId: any, screensaverEnabled?: boolean }) {
     calls = [];
     (window as any).Loader = {
       createCustomZone: (name: string, l: number, t: number, w: number, h: number,
@@ -24,7 +24,7 @@ describe('ScreensaverService', () => {
     TestBed.configureTestingModule({
       providers: [
         ScreensaverService,
-        { provide: HarmonyConfigService, useValue: config },
+        { provide: HarmonyConfigService, useValue: { screensaverEnabled: true, ...config } },
         { provide: AnalyticsService, useValue: { noteInteraction } },
       ]
     });
@@ -82,6 +82,11 @@ describe('ScreensaverService', () => {
     expect(calls).toEqual([]);
     TestBed.resetTestingModule();
     makeService({ screensaverVideoId: '11', screensaverOverlayId: '' }).start();
+    expect(calls).toEqual([]);
+  });
+
+  it('does nothing when the screensaver is switched off, even with a video and overlay set', () => {
+    makeService({ screensaverVideoId: '11', screensaverOverlayId: '22', screensaverEnabled: false }).start();
     expect(calls).toEqual([]);
   });
 });

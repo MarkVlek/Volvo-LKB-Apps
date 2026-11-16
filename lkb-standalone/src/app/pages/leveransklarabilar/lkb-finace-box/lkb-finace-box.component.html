@@ -6,15 +6,15 @@
         </div>
         <div class="slider-header" style="margin-bottom: 10px;">
             <p>Månadskostnad</p>
-            <p>{{formatNumber(currentCost)}} kr/mån</p>
+            <p>{{interestRate != null ? formatNumber(currentCost) : '–'}} kr/mån</p>
         </div>
         <div class="slider-header">
             <p>Kontantinsats</p>
             <p>{{formatNumber(startPrice)}} kr</p>
         </div>
         <div class="slider" *ngIf="this.car">
-            <mat-slider [min]="this.car.price * 0.2" [max]="this.car.price" [step]="500">
-                <input value="50000" (input)="startChashChange($event)" matSliderThumb>
+            <mat-slider [min]="downPaymentRange?.min ?? this.car.price * 0.2" [max]="downPaymentRange?.max ?? this.car.price" [step]="downPaymentRange?.step ?? 500">
+                <input [value]="startPrice" (input)="startChashChange($event)" matSliderThumb>
             </mat-slider>
         </div>
         <div class="slider-header">
@@ -22,11 +22,11 @@
             <p>{{installment}} månader</p>
         </div>
         <div class="slider">
-            <mat-slider [min]="12" [step]="12" [max]="84">
-                <input value="84" (input)="installmentChange($event)" matSliderThumb>
+            <mat-slider [min]="durationRange?.min ?? 12" [step]="durationRange?.step ?? 12" [max]="durationRange?.max ?? 84">
+                <input [value]="installment" (input)="installmentChange($event)" matSliderThumb>
             </mat-slider>
         </div>
-        <p class="rate">Beräknat på {{car?.interestRate}}% ränta (effektiv {{car?.effectiveInterestRate}}%)</p>
+        <p class="rate" *ngIf="interestRate != null">Beräknat på {{interestRate}}% ränta (effektiv {{effectiveInterestRate}}%)</p>
     </div>
     <div class="finance-box-container-outer">
         <svg xmlns="http://www.w3.org/2000/svg" width="48" height="44" viewBox="0 0 59 53" fill="none" class="warning-image" style="margin-bottom: 10px;">
