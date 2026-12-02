@@ -38,32 +38,21 @@
   -->
   <script type="text/javascript">
     if (!window.Player) {
-      // [ Wayke organization ID, dealership, city ]. The four marked "no stock" are valid IDs but
-      // hold no leveransklara Volvos — they are not new-Volvo showrooms (commercial vehicles,
-      // Nissan, used cars, workshop), so they contribute nothing to the inventory.
+      // [ Wayke organization ID, dealership, city ]. The one marked "no stock" returns no vehicles
+      // (checked 2026-11-24), so its name is unknown and it contributes nothing to the inventory.
       var LKB_TEST_DEALERS = [
-        ['bc51d4cb-b736-475d-8dbc-6c17b9190817', 'Bilia Eskilstuna Volvo', 'Eskilstuna'],
-        ['e38c23de-bb8a-4000-8612-5085067ec7c9', 'Bilia Hisingen Transportbilscenter', 'Göteborg'],   // no stock
-        ['245c7d18-48ca-414c-baea-8d1c48ac5044', 'Bilia Haninge Volvo', 'Handen'],
-        ['080927f1-50fc-4a27-90d7-522a3e65a1a5', 'Bilia Outlet Bilhall Kista', 'Kista (Akalla)'],
-        ['21b7519b-f56d-405f-9c3a-fb04bae526ae', 'Bilia Kungsbacka Volvo', 'Kungsbacka'],
-        ['47ab6615-a8fa-477d-a919-d2d10faaef6f', 'Bilia Kungälv Volvo', 'Kungälv'],
-        ['aa0910f4-c3c7-4edc-900b-a92c76584149', 'Bilia Köping Volvo', 'Köping'],
-        ['edf487e4-fed6-4c37-8efe-36880aa37705', 'Bilia Lund Volvo', 'Lund'],
-        ['3c96fe88-7eb0-4129-9b8c-57d1e94ff8fb', 'Bilia Jägersro Nissan', 'Malmö'],                  // no stock
-        ['baeddac2-a263-41ac-8b6e-7e888e8777a3', 'Bilia Jägersro Volvo', 'Malmö'],
-        ['b0b41626-3fe9-4b38-b91d-794cf0643afe', 'Bilia Nacka Volvo', 'Nacka'],
-        ['6355dcdd-9dc3-4289-b4c5-ab48e5aaf732', 'Bilia Segeltorp Volvo', 'Segeltorp'],
-        ['b3692e92-f67a-4112-812d-5faa5ba8ea18', 'Bilia Sisjön Begagnade bilar', 'Sisjön'],          // no stock
-        ['437731f6-acbf-4988-8f4d-062522cec045', 'Bilia Haga Norra Volvo', 'Solna'],
-        ['3ee2d538-9543-4a37-acec-02e7eb8483fd', 'Bilia Strängnäs Volvo', 'Strängnäs'],
-        ['75217af8-de02-49a8-8d7b-98f1949f1fb4', 'Bilia Sävedalen Volvo', 'Sävedalen'],
-        ['c09b25a4-b458-49f3-b70d-fe3199b2e094', 'Bilia Södertälje Volvo', 'Södertälje'],
-        ['7b48758c-8f51-4298-9d4c-9586bc235ff6', 'Bilia Trelleborg Volvo', 'Trelleborg'],
-        ['48ed98f2-12e4-428d-9b15-522c1c0547ea', 'Bilia Täby Volvo', 'Täby'],
-        ['5d0ff611-6258-47cb-b766-9cb4ad8d2f82', 'Bilia Västerås Volvo', 'Västerås'],
-        ['c4b31d76-4e4b-4a94-acc6-02c5693a1ab0', 'Bilia Sisjön - Verkstad', 'Västra Frölunda'],      // no stock
-        ['07e5682d-00da-486b-9220-1dcecfe478c3', 'Bilia Sisjön Volvo', 'Västra Frölunda']
+        ['269448f4-d9b4-4e03-9611-c7ff1a93984f', 'Bilbolaget Bollnäs', 'Bollnäs'],
+        ['7bd571d5-21ff-443f-b9a3-db43f125102e', 'Bilbolaget Gävle', 'Gävle'],
+        ['923ae5a0-4030-4cb8-93f6-b69e120fa84d', 'Bilbolaget Hudiksvall', 'Hudiksvall'],
+        ['5add9166-7f5a-46c8-9bf9-c16ac66cea17', 'Bilbolaget Ljusdal', 'Ljusdal'],
+        ['3997fd84-1507-409b-b8d1-78d823b5a998', 'unknown', 'unknown'],                            // no stock
+        ['ae9cfaac-05c3-4b4a-b829-2ed15584b760', 'Bilbolaget Norrtälje', 'Norrtälje'],
+        ['f97afd97-c0bb-4ae8-9e00-10eb228d98e5', 'Bilbolaget Sandviken', 'Sandviken'],
+        ['97e11ec6-cb37-48c7-8f7d-07115a6f2798', 'Bilbolaget Sundsvall', 'Sundsvall'],
+        ['dbfdc7f2-aea5-4b00-9b8a-19e77f7b4913', 'Bilbolaget Söderhamn', 'Söderhamn'],
+        ['08c6bfa2-c854-4cc9-9c14-287a7af9558a', 'Bilbolaget Timrå', 'Timrå'],
+        ['5ba7dbad-b6c4-45ab-bf64-2f3fb7d9cbf2', 'Bilbolaget Uppsala Kungsgatan', 'Uppsala'],
+        ['d5305c21-5318-402c-882e-54c663d648d0', 'Bilbolaget Östhammar', 'Östhammar']
       ];
 
 

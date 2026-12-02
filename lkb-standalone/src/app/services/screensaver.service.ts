@@ -2,10 +2,15 @@ import { Injectable, NgZone, OnDestroy } from '@angular/core';
 import { HarmonyConfigService } from './harmony-config.service';
 import { AnalyticsService } from './analytics.service';
 
-/** The channel and message the shared `screensaver-overlay` template speaks (it is reused unchanged
- *  from custom/volvo/explorer-navigation-menu-v2). */
+/** The channel and messages the LKB screensaver overlay (`lkb-screensaver-overlay`) speaks: it
+ *  announces its video with `ss-video:<id>` (empty = none) when it boots, and sends `ss-dismiss`
+ *  on any tap. The navigation menu's `screensaver-overlay` only sends `ss-dismiss`. */
 const CHANNEL = 'InteractiveCloseButtonChannel';
 const SS_DISMISS = 'ss-dismiss';
+const SS_VIDEO_PREFIX = 'ss-video:';
+
+/** How long the app waits for the overlay to name its video before giving up. */
+const VIDEO_WAIT_MS = 10000;
 
 /** The player invokes channel callbacks as window[callback.name], so the name must be fixed —
  *  a minified build would otherwise rename the function. */
@@ -26,14 +31,18 @@ const SS_OVERLAY_ZONE = 'VolvoLkbScreensaverOverlayZone' + rnd;
  * `screensaver-overlay` template in the second catches any tap and sends `ss-dismiss`. Deleting
  * both zones reveals the app, which was already reset to the start screen underneath.
  *
- * Without a video nothing changes (the idle reset works as before); without an overlay the
- * screensaver is not started, because nothing could dismiss a full-screen video.
+ * The video is chosen in the overlay, not here (one place, so one overlay instance can serve many
+ * screens). The video zone stays empty until the overlay names its video; if it has none (or never
+ * answers), both zones are removed and the screen just stays on the start screen. Without an
+ * overlay the screensaver is not started, because nothing could dismiss a full-screen video.
  */
 @Injectable({ providedIn: 'root' })
 export class ScreensaverService implements OnDestroy {
 
   private active = false;
   private joined = false;
+  /** Pending while the overlay has not named its video yet; only its first answer counts. */
+  private videoWait: any = null;
   private readonly onAppTap = () => this.dismiss();
   private readonly tapEvents = ['pointerdown', 'touchstart'];
 
@@ -60,7 +69,9 @@ export class ScreensaverService implements OnDestroy {
 
     const onMessage = (senderId: string, channelName: string, payload: any) => {
       if (channelName !== CHANNEL || typeof payload !== 'string') return;
-      if (payload.toLowerCase() === SS_DISMISS) this.dismiss();
+      const lower = payload.toLowerCase();
+      if (lower === SS_DISMISS) this.dismiss();
+      else if (lower.indexOf(SS_VIDEO_PREFIX) === 0) this.onOverlayVideo(payload.slice(SS_VIDEO_PREFIX.length).trim());
     };
     Object.defineProperty(onMessage, 'name', { value: CALLBACK_NAME });
     (window as any)[CALLBACK_NAME] = onMessage;
@@ -69,34 +80,53 @@ export class ScreensaverService implements OnDestroy {
   }
 
   start(): void {
-    const videoId = this.harmonyConfig.screensaverVideoId;
     const overlayId = this.harmonyConfig.screensaverOverlayId;
-    if (this.active || !videoId || !this.harmonyConfig.screensaverEnabled) return;
-    if (!overlayId) {
-      console.warn('[screensaver] Screensaver Video is set but Screensaver Overlay Template is not — '
-        + 'nothing could dismiss it, so it is not started.');
-      return;
-    }
+    if (this.active || !overlayId || !this.harmonyConfig.screensaverEnabled) return;
 
     this.active = true;
-    console.log('[screensaver] start, video ' + videoId + ', overlay ' + overlayId);
-    // Front zones stack in creation order: video first, the overlay on top of it.
+    console.log('[screensaver] start, overlay ' + overlayId);
+    // Front zones stack in creation order: video first, the overlay on top of it. The video zone
+    // must exist before the overlay although it has nothing to play yet — created later it would
+    // cover the overlay, and nothing could dismiss it.
     this.safe('create video zone', loader => loader.createCustomZone(SS_ZONE, 0, 0, 100, 100, false, false));
-    this.safe('play video', loader =>
-      loader.openMediaInCustomZone(videoId, SS_ZONE, true, 'IMMEDIATE_STOP_CURRENT_MEDIA'));
+    this.videoWait = setTimeout(() => {
+      console.warn('[screensaver] the overlay named no video within ' + VIDEO_WAIT_MS / 1000 + ' s — screensaver removed.');
+      this.removeZones();
+    }, VIDEO_WAIT_MS);
     this.safe('create overlay zone', loader =>
       loader.createCustomZone(SS_OVERLAY_ZONE, 0, 0, 100, 100, false, false, overlayId));
   }
 
+  /** `ss-video:<id>` from the overlay: play it; empty = it has no video. Only the first answer counts. */
+  private onOverlayVideo(id: string): void {
+    if (!this.active || this.videoWait === null) return;
+    clearTimeout(this.videoWait);
+    this.videoWait = null;
+    if (!id) {
+      console.warn('[screensaver] the overlay has no Screensaver Video — screensaver removed.');
+      this.removeZones();
+      return;
+    }
+    console.log('[screensaver] play video ' + id);
+    this.safe('play video', loader =>
+      loader.openMediaInCustomZone(id, SS_ZONE, true, 'IMMEDIATE_STOP_CURRENT_MEDIA'));
+  }
+
   private dismiss(): void {
     if (!this.active) return;
-    this.active = false;
     console.log('[screensaver] dismissed');
-    this.safe('delete overlay zone', loader => loader.deleteCustomZone(SS_OVERLAY_ZONE));
-    this.safe('delete video zone', loader => loader.deleteCustomZone(SS_ZONE));
+    this.removeZones();
     // The waking tap landed on the overlay, not on the app, so the app never saw it. It is the
     // new visitor's first touch: start their session now.
     this.analytics.noteInteraction();
+  }
+
+  private removeZones(): void {
+    this.active = false;
+    clearTimeout(this.videoWait);
+    this.videoWait = null;
+    this.safe('delete overlay zone', loader => loader.deleteCustomZone(SS_OVERLAY_ZONE));
+    this.safe('delete video zone', loader => loader.deleteCustomZone(SS_ZONE));
   }
 
   private safe(what: string, call: (loader: any) => void): void {

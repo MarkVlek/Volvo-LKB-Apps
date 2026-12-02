@@ -119,28 +119,6 @@
       ]
     },
     {
-      "name": "Analytics Settings",
-      "label": {
-        "en-US": {
-          "value": "Analytics Settings",
-          "tooltip": "Configuration for the kiosk interaction analytics."
-        }
-      },
-      "params": [
-        {
-          "name": "SessionIdleTimeout",
-          "label": {
-            "en-US": {
-              "value": "Session Idle Timeout (s)",
-              "tooltip": "Seconds of inactivity before the current analytics session is closed. The next touch on the screen starts a new session, so each visitor is measured separately. Set to 0 to disable idle sessions (one session per player restart). Example: 180"
-            }
-          },
-          "type": "string",
-          "value": "180"
-        }
-      ]
-    },
-    {
       "name": "Screensaver Settings",
       "label": {
         "en-US": {
@@ -154,29 +132,29 @@
           "label": {
             "en-US": {
               "value": "Screensaver Enabled",
-              "tooltip": "Turns the screensaver on or off. Off = after the Session Idle Timeout the screen only returns to the start screen, even when a Screensaver Video is set."
+              "tooltip": "Turns the screensaver on or off. Off = after the Session Idle Timeout the screen only returns to the start screen, even when the overlay has a Screensaver Video."
             }
           },
           "type": "bool",
           "value": true
         },
         {
-          "name": "ScreensaverVideo",
+          "name": "SessionIdleTimeout",
           "label": {
             "en-US": {
-              "value": "Screensaver Video",
-              "tooltip": "Plays full-screen when the screen goes idle; any tap removes it and shows the start screen. Empty = no screensaver (the screen just returns to the start screen). Starts after the Session Idle Timeout (Analytics Settings), so with that set to 0 there is no screensaver. Requires Screensaver Overlay Template."
+              "value": "Session Idle Timeout (s)",
+              "tooltip": "Seconds without a touch before the screen returns to the start screen and the screensaver starts. The visitor's analytics session ends at the same moment; the next touch starts a new one. 0 = never (no reset, no screensaver, one analytics session per player restart). Example: 180"
             }
           },
-          "value": [],
-          "type": "mediaReference"
+          "type": "string",
+          "value": "180"
         },
         {
           "name": "ScreensaverOverlayTemplate",
           "label": {
             "en-US": {
               "value": "Screensaver Overlay Template",
-              "tooltip": "A screensaver-overlay template instance (the same one the Volvo navigation menu uses). It sits invisibly over the video and removes the screensaver on any tap. Required: without it the screensaver is not shown."
+              "tooltip": "An LKB screensaver overlay template instance (volvo-lkb-screensaver-overlay). The screensaver video is chosen there; the overlay sits invisibly over it and removes the screensaver on any tap. Required: without it, or without a video in it, there is no screensaver (the screen just returns to the start screen). Do not use the navigation menu's overlay: it has no video, so the screen stays black for 10 s."
             }
           },
           "value": [],

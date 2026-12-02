@@ -35,6 +35,13 @@
         transition: 0.5s all;
     }
 }
+.loading-container {
+    width: 100%;
+    height: var(--main-view-height);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
 .no-car-container {
     width: 100%;
     height: var(--main-view-height);

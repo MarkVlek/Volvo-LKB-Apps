@@ -14,6 +14,14 @@
 </head>
 
 <body>
+  <!-- Preview: shown when the template is opened without player data (CMS gallery / editor), the
+       same convention as the other Harmony templates. Without data there is no dealer, so no cars
+       would show; the preview stays up instead of an empty start screen. -->
+  <img id="preview" src="./images/preview.jpeg"
+    style="display:none;position:fixed;top:0;left:0;width:100vw;height:100vh;object-fit:cover;z-index:100000">
+  <script>
+    if (window.Loader && window.Loader.dataJson === null) document.getElementById('preview').style.display = 'block';
+  </script>
   <app-root></app-root>
 
   <!-- runtime.js -->

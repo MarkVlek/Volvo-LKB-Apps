@@ -1,0 +1,157 @@
+*,
+*:before,
+*:after {
+    box-sizing: inherit;
+    /* Touch kiosk: no selection, no tap-highlight flash, no long-press callout. */
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    -moz-user-select: none;
+    -ms-user-select: none;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+}
+
+/* Full-screen, fully TRANSPARENT catcher. It sits in a FRONT zone above the screensaver
+   video zone; inter-zone transparency lets the video show through, while this layer
+   receives the taps and reports them so the wrapper can dismiss the screensaver. */
+html,
+body {
+    margin: 0;
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+    background: transparent;
+}
+
+@font-face {
+    font-family: 'Volvo Centum';
+    src: url('../fonts/VolvoCentum-Regular.ttf') format('truetype');
+    font-weight: normal;
+    font-style: normal;
+}
+
+/* Informational "tap to start" pill (Figma nv9C3nweGVIko7gEcsYEfm node 1:4, 1920x1080 frame).
+   It has no action of its own: the document-level listener dismisses on any tap, this included.
+   Sizes are design px scaled by the screen's SHORT side (1080 in the design), so it keeps its
+   size in landscape and portrait alike. Width follows the text (design: 251 text + 2x39 padding).
+   left/top/transform come from the Position X/Y params (0 = flush to the start edge, 100 = flush
+   to the end edge; 88% from the top is the design's 881px); colours come from the colour params. */
+#ss-button {
+    --u: calc(100vmin / 1080);
+    position: fixed;
+    left: 50%;
+    top: 88%;
+    transform: translate(-50%, -88%);
+    display: flex;
+    align-items: center;
+    height: calc(84 * var(--u));
+    padding: 0 calc(39 * var(--u));
+    border-radius: calc(41 * var(--u));
+    background: #0b2ded;
+    color: #fff;
+    font-family: 'Volvo Centum', sans-serif;
+    font-size: calc(32 * var(--u));
+    letter-spacing: calc(-0.64 * var(--u));
+    white-space: nowrap;
+}
+
+#ss-button[hidden] {
+    display: none;
+}
+
+/* The label is its own box so the outline style can pulse it without touching the button's
+   transform, which positions it. */
+#ss-button .ss-label {
+    display: inline-block;
+}
+
+/* "Animated outline" style (reference video 1405743.mp4): no fill; template.js draws the outline
+   into an SVG laid over the button and pulses the label. */
+#ss-button.outline {
+    height: calc(90 * var(--u));
+    padding: 0 calc(60 * var(--u));
+    background: transparent;
+    font-size: calc(37 * var(--u));
+    letter-spacing: normal;
+}
+
+#ss-button.outline svg {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    pointer-events: none;
+}
+
+/* Centre phrases (reference video): ~60 design px, centred both ways, one at a time. Measured on
+   the video: a phrase comes in from slightly larger and blurred, settles at ~92% opacity, and goes
+   out shrinking slightly, blurring and fading - ~0.9 s each way. The 0.9 s must match FADE_MS in
+   template.js. -webkit-filter: the players' older Chromium has no unprefixed filter. */
+#ss-text {
+    --u: calc(100vmin / 1080);
+    position: fixed;
+    left: 50%;
+    top: 50%;
+    width: 90%;
+    text-align: center;
+    color: #fff;
+    font-family: 'Volvo Centum', sans-serif;
+    font-size: calc(60 * var(--u));
+    line-height: 1.2;
+    /* incoming state */
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1.03);
+    -webkit-filter: blur(5px);
+    filter: blur(5px);
+    transition: opacity 0.9s ease-in-out, transform 0.9s ease-in-out,
+        -webkit-filter 0.9s ease-in-out, filter 0.9s ease-in-out;
+}
+
+#ss-text.visible {
+    opacity: 0.92;
+    transform: translate(-50%, -50%) scale(1);
+    /* blur(0), not none: old Chromium only animates between matching filter functions */
+    -webkit-filter: blur(0);
+    filter: blur(0);
+}
+
+#ss-text.leaving {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.97);
+    -webkit-filter: blur(5px);
+    filter: blur(5px);
+}
+
+/* Jump back to the incoming state between phrases without animating there. */
+#ss-text.reset {
+    transition: none;
+}
+
+#preview {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 10000;
+    display: none;
+    width: 100vw;
+    height: 100vh;
+}
+
+#console {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    z-index: 10001;
+    display: none;
+    overflow-y: scroll;
+    padding: 10px;
+    min-height: 250px;
+    width: 90%;
+    height: 90%;
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    background: rgba(0, 0, 0, 0.9);
+    color: #00ff00;
+    font-family: monospace;
+}

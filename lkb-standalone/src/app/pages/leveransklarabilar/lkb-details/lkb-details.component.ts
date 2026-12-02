@@ -1,5 +1,6 @@
 import { AfterViewInit, Component, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { MatDrawer } from '@angular/material/sidenav';
+import { Subscription } from 'rxjs';
 import { HarmonyConfigService } from '../../../services/harmony-config.service';
 import { LkbService } from '../../../services/lkb.service';
 import { AnalyticsService } from '../../../services/analytics.service';
@@ -7,6 +8,7 @@ import SwiperCore, { Navigation, Pagination, SwiperOptions, Thumbs, Controller, 
 import { SwiperComponent } from 'swiper/angular';
 import { SwiperEvents } from 'swiper/types';
 import { describeCar, VolvoLeveransklarabilar } from '../models/LkbCategory';
+import { LkbInsuranceComponent } from '../lkb-insurance/lkb-insurance.component';
 
 SwiperCore.use([Navigation, Pagination, Thumbs, Controller]);
 
@@ -19,9 +21,11 @@ export class LkbDetailsComponent implements OnInit, AfterViewInit, OnDestroy {
   @ViewChild('drawer', { static: false }) drawer?: MatDrawer;
   @ViewChild('swiperImage', { static: false }) swiperImage?: SwiperComponent;
   @ViewChild('swiperThumbnail', { static: false }) swiperThumbnail?: SwiperComponent;
+  @ViewChild(LkbInsuranceComponent) insurance?: LkbInsuranceComponent;
   show: boolean = false;
 
   private openedAt: number;
+  private subscriptions = new Subscription();
 
   constructor(
     public lkbService: LkbService,
@@ -68,8 +72,10 @@ export class LkbDetailsComponent implements OnInit, AfterViewInit, OnDestroy {
 
 
   ngAfterViewInit(): void {
+    // The X button, a tap beside the drawer and Esc all end here: the next visitor must not find
+    // this visitor's personnummer or quote in the drawer.
     this.drawer.closedStart.subscribe(() => {
-      this.lkbService.showInsurance = false;
+      this.insurance.reset();
     })
   }
 
@@ -97,13 +103,18 @@ export class LkbDetailsComponent implements OnInit, AfterViewInit, OnDestroy {
       }
     });
 
-    this.lkbService.toggleDrawer$.subscribe(() => {
+    // Only the X inside the open drawer sends this. close(), not toggle(): a second tap during the
+    // close animation would otherwise open the drawer again.
+    this.subscriptions.add(this.lkbService.toggleDrawer$.subscribe(() => {
       this.lkbService.showInsurance = false;
-      this.drawer.toggle();
-    })
+      this.drawer.close();
+    }))
   }
 
   ngOnDestroy(): void {
+    // The service outlives this page; a left-over listener would toggle this page's old drawer.
+    this.subscriptions.unsubscribe();
+
     // Dwell time is the strongest interest signal the detail page produces; it can only be measured
     // on the way out. Falls back to the list entry when the detail fetch never returned.
     const seconds = Math.round((new Date().getTime() - this.openedAt) / 1000);

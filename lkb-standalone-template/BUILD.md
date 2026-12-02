@@ -51,10 +51,13 @@ cd ../lkb-standalone-template
 # 3a. assets/images -> images   (16 occurrences as of 1.7.0)
 sed -i 's|assets/images|images|g' js/main.js
 
-# 3b. the hashed, prefixed backspace.png -> plain backspace.png
+# 3b. the hashed, prefixed backspace.png -> images/keyboard/backspace.png
 #     Note the /VolvoLKB/ prefix goes too, not just the hash.
-sed -i 's|/VolvoLKB/backspace\.[a-z0-9]*\.png|backspace.png|g' js/main.js
+sed -i 's|/VolvoLKB/backspace\.[a-z0-9]*\.png|images/keyboard/backspace.png|g' js/main.js
 ```
+
+Up to 1.10.1 this step produced a bare `backspace.png`. Nothing serves that path (it is not
+in the zip root), so the erase key on the insurance numpad showed as an empty box.
 
 ## 4. Copy `mframe.json` / `styles.css` only if they changed
 
@@ -67,10 +70,11 @@ sed -i 's|/VolvoLKB/backspace\.[a-z0-9]*\.png|backspace.png|g' js/main.js
 The last shipped zip is the ground truth. Extract its `js/main.js` and match the profile:
 
 ```bash
-# should print: 0, 0, and "backspace.png"
+# should print: 0, 0, and "images/keyboard/backspace.png"
+# (zips up to 1.10.1 print a bare "backspace.png" here: the broken path 3b now fixes)
 grep -o "assets/images" js/main.js | wc -l
 grep -o "/VolvoLKB/"    js/main.js | wc -l
-grep -o "backspace[^\"')]*" js/main.js | sort -u
+grep -o "[a-z/]*backspace[^\"')]*" js/main.js | sort -u
 
 # syntax check
 node --check js/main.js
@@ -115,10 +119,11 @@ Live-reload keeps you on that path afterwards, so it is a one-time URL edit per 
 `mtemplate watch` takes no options (its `builder` is `undefined`), so there is no flag to
 make it open the dev page directly.
 
-It supplies test values for every `mframe.json` parameter: the Wayke API URL and token, 22
-Bilia dealer IDs, the dealership name filters, `InterestRate`, and `SessionIdleTimeout`.
-Four of those dealer IDs are valid but hold no leveransklara Volvos (commercial vehicles,
-Nissan, used cars, a workshop) and are marked `// no stock` in the file.
+It supplies test values for every `mframe.json` parameter: the Wayke API URL and token, 12
+Bilbolaget dealer IDs, the dealership name filters, `InterestRate`, and `SessionIdleTimeout`.
+One of those dealer IDs returns no vehicles and is marked `// no stock` in the file.
+Bilbolaget's lender charges fees, so its cars show a different effective rate per car and per
+slider position — useful for testing the finance box.
 
 It also stubs `createAnalyticsEvent`, so the analytics stream prints to the browser console
 with an `[analytics]` prefix.

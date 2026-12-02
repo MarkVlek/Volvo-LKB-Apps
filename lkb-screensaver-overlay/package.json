@@ -1,0 +1,14 @@
+{
+  "name": "volvo-lkb-screensaver-overlay",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "mtemplate-loader": "^2.0.40"
+  }
+}

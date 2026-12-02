@@ -1,0 +1,190 @@
+{
+    "components": [
+        {
+            "name": "Screensaver Settings",
+            "label": {
+                "en-US": {
+                    "value": "Screensaver Settings",
+                    "tooltip": "The screensaver video, for the LKB app and the Volvo navigation menu alike. One instance can serve many screens: change the video here and every screen that uses this instance follows."
+                }
+            },
+            "params": [
+                {
+                    "name": "Screensaver Video",
+                    "label": {
+                        "en-US": {
+                            "value": "Screensaver Video",
+                            "tooltip": "Plays full-screen under this overlay when the screen goes idle. This is the only place the screensaver video is chosen: neither the LKB app nor the navigation menu has one of its own. Empty = no screensaver (LKB returns to its start screen; the navigation menu just closes the open item)."
+                        }
+                    },
+                    "type": "mediaReference",
+                    "value": []
+                }
+            ]
+        },
+        {
+            "name": "Text Settings",
+            "label": {
+                "en-US": {
+                    "value": "Text Settings",
+                    "tooltip": "Phrases in the middle of the screen over the screensaver video, shown one at a time with a fade. Decoration only: a tap anywhere still wakes the screen."
+                }
+            },
+            "params": [
+                {
+                    "name": "Texts",
+                    "label": {
+                        "en-US": {
+                            "value": "Texts",
+                            "tooltip": "The phrases, one per item, shown in this order and repeated. Empty list = no text."
+                        }
+                    },
+                    "type": "array",
+                    "value": [
+                        "Bygg din Volvo",
+                        "Upplev våra elektriska bilar"
+                    ]
+                },
+                {
+                    "name": "Text Duration",
+                    "label": {
+                        "en-US": {
+                            "value": "Text Duration (s)",
+                            "tooltip": "How long each phrase stays before the next one fades in. Default 5."
+                        }
+                    },
+                    "type": "int",
+                    "value": 5
+                },
+                {
+                    "name": "Text Color",
+                    "label": {
+                        "en-US": {
+                            "value": "Text Colour",
+                            "tooltip": "Colour of the phrases."
+                        }
+                    },
+                    "type": "color",
+                    "value": "#FFFFFF"
+                }
+            ]
+        },
+        {
+            "name": "Button Settings",
+            "label": {
+                "en-US": {
+                    "value": "Button Settings",
+                    "tooltip": "An informational button at the bottom of the screensaver. It does nothing by itself: a tap anywhere, the button included, wakes the screen."
+                }
+            },
+            "params": [
+                {
+                    "name": "Show Button",
+                    "label": {
+                        "en-US": {
+                            "value": "Show Button",
+                            "tooltip": "Show the button over the screensaver video."
+                        }
+                    },
+                    "type": "bool",
+                    "value": true
+                },
+                {
+                    "name": "Button Style",
+                    "label": {
+                        "en-US": {
+                            "value": "Button Style",
+                            "tooltip": "Filled = the solid button (Background Colour + Text Colour). Animated outline = no fill; a thin outline in the Text Colour keeps drawing itself around the button while the text pulses."
+                        }
+                    },
+                    "type": "select",
+                    "value": "Filled",
+                    "typeOptions": {
+                        "values": [
+                            "Filled",
+                            "Animated outline"
+                        ]
+                    }
+                },
+                {
+                    "name": "Button Text",
+                    "label": {
+                        "en-US": {
+                            "value": "Button Text",
+                            "tooltip": "Text on the button."
+                        }
+                    },
+                    "type": "string",
+                    "value": "Tryck för att börja"
+                },
+                {
+                    "name": "Position X",
+                    "label": {
+                        "en-US": {
+                            "value": "Position X (%)",
+                            "tooltip": "Horizontal position, 0-100: 0 = against the left edge, 50 = centred, 100 = against the right edge."
+                        }
+                    },
+                    "type": "int",
+                    "value": 50
+                },
+                {
+                    "name": "Position Y",
+                    "label": {
+                        "en-US": {
+                            "value": "Position Y (%)",
+                            "tooltip": "Vertical position, 0-100: 0 = against the top edge, 50 = centred, 100 = against the bottom edge. Default 88 (as in the design)."
+                        }
+                    },
+                    "type": "int",
+                    "value": 88
+                },
+                {
+                    "name": "Background Color",
+                    "label": {
+                        "en-US": {
+                            "value": "Background Colour",
+                            "tooltip": "Colour of the button."
+                        }
+                    },
+                    "type": "color",
+                    "value": "#0B2DED"
+                },
+                {
+                    "name": "Text Color",
+                    "label": {
+                        "en-US": {
+                            "value": "Text Colour",
+                            "tooltip": "Colour of the button text."
+                        }
+                    },
+                    "type": "color",
+                    "value": "#FFFFFF"
+                }
+            ]
+        },
+        {
+            "name": "Debug Options",
+            "label": {
+                "en-US": {
+                    "value": "Debug Options",
+                    "tooltip": "Debug options. This category should not be visible normally."
+                }
+            },
+            "params": [
+                {
+                    "name": "Show Console",
+                    "label": {
+                        "en-US": {
+                            "value": "Show Console",
+                            "tooltip": "Enable or disable the on screen console."
+                        }
+                    },
+                    "type": "bool",
+                    "value": false
+                }
+            ],
+            "locked": true
+        }
+    ]
+}

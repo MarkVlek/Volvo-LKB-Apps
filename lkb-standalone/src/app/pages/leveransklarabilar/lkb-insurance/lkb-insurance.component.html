@@ -26,7 +26,8 @@
         </div>
         <div class="input-box-container">
             <mat-form-field ape class="input-box">
-                <input matInput placeholder="ÅÅMMDD-XXXX" #input>
+                <!-- readonly: only the numpad below types here; a touch screen's own keyboard must not open -->
+                <input matInput placeholder="ÅÅMMDD-XXXX" readonly #input>
             </mat-form-field>
         </div>
 
@@ -40,6 +41,7 @@
             <mat-progress-spinner mode="indeterminate" color="white" diameter="40"
                 *ngIf="showSpinner"></mat-progress-spinner>
         </div>
+        <p class="insurance-error" *ngIf="invalidNumber">Kontrollera personnumret (ÅÅMMDD-XXXX).</p>
         <p class="insurance-error" *ngIf="error">Ett fel uppstod när försäkringar skulle hämtas. Försök igen senare.</p>
         <div class="compliance">Genom att du klickar på Visa försäkring så godkänner du att vi skickar dina uppgifter
             vidare till Volvia för att de ska kunna ge dig ett pris på försäkring. Hur de hanterar dina personuppgifter

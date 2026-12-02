@@ -21,7 +21,7 @@ export class LkbCategoriesComponent implements OnInit, OnDestroy {
   newLoading: boolean = false;
   selektLoading: boolean = false;
   allLoading: boolean = false;
-  /** False until the startup inventory load has finished; the tiles stay locked until then. */
+  /** False until the inventory has loaded or 10 s have passed; the tiles stay locked until then. */
   loaded: boolean = false;
   private loadedSubscription: Subscription;
 
@@ -44,8 +44,8 @@ export class LkbCategoriesComponent implements OnInit, OnDestroy {
     this.newLoading = false;
     this.selektLoading = false;
     this.allLoading = false;
-    // Opening a category before the inventory has arrived shows an empty list, so wait for it.
-    this.loadedSubscription = this.lkbService.inventoryLoaded$.subscribe(loaded => this.loaded = loaded);
+    // Wait for the inventory, but at most 10 s (the list page shows its own spinner after that).
+    this.loadedSubscription = this.lkbService.startScreenUnlocked$.subscribe(loaded => this.loaded = loaded);
   }
 
   ngOnDestroy(): void {

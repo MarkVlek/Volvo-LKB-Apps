@@ -15,7 +15,7 @@
 
     </div>
 
-    <div class="categories-list-box" [class.loading]="!loaded">
+    <div class="categories-list-box">
         <div class="categories-box" *ngFor="let category of categories;let i = index">
             <app-lkb-category-image [category]="category"></app-lkb-category-image>
         </div>

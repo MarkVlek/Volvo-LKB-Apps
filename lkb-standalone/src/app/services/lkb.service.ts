@@ -42,6 +42,13 @@ export class LkbService {
    */
   inventoryLoaded$: BehaviorSubject<boolean> = new BehaviorSubject<boolean>(false);
 
+  /**
+   * Turns true when the start screen may take taps: the inventory has loaded, or 10 s have passed
+   * without it. Kept apart from inventoryLoaded$ so "gave up waiting" never reads as "loaded, empty".
+   */
+  startScreenUnlocked$: BehaviorSubject<boolean> = new BehaviorSubject<boolean>(false);
+  private unlockTimer: ReturnType<typeof setTimeout>;
+
   /** Values supplied by the player (device), which outrank the template's own settings. */
   deviceBranchNames: string = '';
   deviceDealerId: string = '';
@@ -59,7 +66,20 @@ export class LkbService {
     private http: HttpClient,
     private harmonyConfig: HarmonyConfigService,
     private analytics: AnalyticsService
-  ) { }
+  ) {
+    // The start screen stays locked until the inventory arrives. If it never does (no player data,
+    // a hung request, an exception), unlock it after 10 s anyway rather than spin forever.
+    this.unlockTimer = setTimeout(() => this.unlockStartScreen(true), 10000);
+  }
+
+  private unlockStartScreen(timedOut: boolean) {
+    clearTimeout(this.unlockTimer);
+    if (this.startScreenUnlocked$.value) return;
+    if (timedOut) {
+      this.analytics.track(false, 'Health', 'Inventory not loaded after 10 s — start screen unlocked');
+    }
+    this.startScreenUnlocked$.next(true);
+  }
 
   // ── Category definitions (static, no backend needed) ─────────────────────
   getCategoryTypes() {
@@ -360,11 +380,13 @@ export class LkbService {
         this.allCars = data;
         this.unfilteredCars = this.allCars;
         this.inventoryLoaded$.next(true);
+        this.unlockStartScreen(false);
         this.analytics.track(false, 'Health',
           `Inventory loaded: ${data.length} cars via ${this.resolvedSource}`);
       },
       error: () => {
         this.inventoryLoaded$.next(true);
+        this.unlockStartScreen(false);
         this.analytics.track(false, 'Health', 'Inventory load failed');
       }
     });

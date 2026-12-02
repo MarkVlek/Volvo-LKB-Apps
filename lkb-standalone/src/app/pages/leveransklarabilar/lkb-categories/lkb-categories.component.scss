@@ -61,19 +61,17 @@
             align-content: flex-end;
         }
 
-        // Inventory still loading: tiles greyed, and a transparent layer over them swallows taps
+        // Inventory still loading: a spinner on a transparent full-screen layer that swallows taps
         // (pointer-events on the parent cannot do it — each tile sets pointer-events: auto itself).
-        position: relative;
-        &.loading .categories-box {
-            filter: blur(5px) grayscale(100%);
-        }
+        // No position, transform or filter on this box or the tiles — the tile captions are
+        // absolutely placed against the screen, and any of those would make an ancestor their
+        // containing block, moving them to the middle of the tiles.
         .loading-spinner {
-            position: absolute;
+            position: fixed;
             inset: 0;
             display: flex;
             justify-content: center;
-            align-items: flex-end;
-            padding-bottom: 272px;
+            align-items: center;
         }
     }
 }

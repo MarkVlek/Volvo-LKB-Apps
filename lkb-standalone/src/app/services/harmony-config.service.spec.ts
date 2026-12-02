@@ -1,4 +1,5 @@
 import { HarmonyConfigService } from './harmony-config.service';
+import mframe from '../../mframe.json';
 
 /**
  * Covers where the configuration comes from. The dev defaults name a real dealer, so it matters
@@ -23,6 +24,24 @@ describe('HarmonyConfigService — configuration source', () => {
 
     expect(service.dealerId).toBe('');
     expect(service.searchableBranchNames).toBe('');
+  });
+});
+
+describe('HarmonyConfigService — idle timeout', () => {
+
+  afterEach(() => delete (window as any).Loader);
+
+  it('reads Session Idle Timeout from Screensaver Settings in the shipped mframe', async () => {
+    const components = JSON.parse(JSON.stringify((mframe as any).components));
+    const section = components.find((c: any) => c.name === 'Screensaver Settings');
+    section.params.find((p: any) => p.name === 'SessionIdleTimeout').value = '45';
+    (window as any).Loader = { getComponents: () => Promise.resolve(components), ready: () => { } };
+
+    const service = new HarmonyConfigService();
+    await service.loaded;
+
+    expect(service.sessionIdleTimeoutSeconds).toBe(45);
+    expect(components.some((c: any) => c.name === 'Analytics Settings')).toBeFalse();
   });
 });
 

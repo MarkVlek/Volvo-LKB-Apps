@@ -42,6 +42,25 @@ describe('LkbComponent — empty inventory', () => {
     expect(screenText()).not.toContain('inga bilar');
   });
 
+  /** The start screen unlocks after 10 s even if the inventory is late; the list must then wait. */
+  it('shows a spinner, not the list, until the inventory has loaded', () => {
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('mat-spinner')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('app-lkb-filter')).toBeNull();
+
+    lkbService.unfilteredCars = [{}];
+    lkbService.inventoryLoaded$.next(true);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('mat-spinner')).toBeNull();
+    expect(fixture.nativeElement.querySelector('app-lkb-filter')).not.toBeNull();
+  });
+
+  it('stops listening once the page is gone', () => {
+    fixture.detectChanges();
+    fixture.destroy();
+    expect(lkbService.inventoryLoaded$.observers.length).toBe(0);
+  });
+
   it('tells the visitor there are no cars once an empty inventory has loaded', () => {
     lkbService.inventoryLoaded$.next(true);
 

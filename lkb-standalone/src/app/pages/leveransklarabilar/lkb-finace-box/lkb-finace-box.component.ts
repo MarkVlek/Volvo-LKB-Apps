@@ -1,9 +1,9 @@
 import { AfterViewInit, Component, Input, OnDestroy, OnInit } from '@angular/core';
-import { Subject, Subscription } from 'rxjs';
-import { debounceTime } from 'rxjs/operators';
+import { merge, of, Subject, Subscription } from 'rxjs';
+import { catchError, debounceTime, filter, switchMap } from 'rxjs/operators';
 import { describeCar, VolvoLeveransklarabilar } from '../models/LkbCategory';
 import { AnalyticsService } from '../../../services/analytics.service';
-import { LkbService, WaykeRange } from '../../../services/lkb.service';
+import { LkbService, WaykePayment, WaykeRange } from '../../../services/lkb.service';
 
 @Component({
   selector: 'app-lkb-finace-box',
@@ -31,6 +31,9 @@ export class LkbFinaceBoxComponent implements OnInit, AfterViewInit, OnDestroy {
   startPrice: number;
   startPrice$: Subject<number> = new Subject<number>();
 
+  /** Asks Wayke for the rate at the current slider values. */
+  private lookup$ = new Subject<void>();
+
   ngOnInit(): void {
     this.installment$.subscribe(value => {
       this.installment = value;
@@ -51,6 +54,22 @@ export class LkbFinaceBoxComponent implements OnInit, AfterViewInit, OnDestroy {
       this.analytics.track(true, 'Finance',
         `User adjusted period to ${this.installment} months — ${this.formatNumber(this.currentCost)}/month for ${describeCar(this.car)}`);
     }));
+
+    // Where the lender charges fees (e.g. Volvofinans at Bilbolaget: 595 kr setup + 59 kr/mån) the
+    // effective rate depends on the term and the down payment, so ask Wayke again once a slider
+    // settles.
+    this.subscriptions.add(merge(this.startPrice$, this.installment$).pipe(debounceTime(600))
+      .subscribe(() => this.lookup$.next()));
+
+    // The first lookup and every refresh share one switchMap, so only the answer to the newest
+    // request is applied — a slow first answer cannot overwrite a newer one. A failure keeps the
+    // rate already shown and does not stop later lookups.
+    this.subscriptions.add(this.lookup$.pipe(
+      // With no loan (down payment = full price) Wayke answers 0% / 0%: not a rate to show.
+      filter(() => !!this.car && this.startPrice < this.car.price),
+      switchMap(() => this.lkbService.getWaykePayment(this.car.waykeCarId, this.installment, this.startPrice)
+        .pipe(catchError(() => of(null))))
+    ).subscribe(payment => payment ? this.applyPayment(payment) : this.applyFallback()));
   }
 
   ngOnDestroy(): void {
@@ -64,22 +83,29 @@ export class LkbFinaceBoxComponent implements OnInit, AfterViewInit, OnDestroy {
       if (!this.car) return;
 
       this.startPrice = Math.round(this.car.price * 0.2);
-      this.lkbService.getWaykePayment(this.car.waykeCarId, this.installment, this.startPrice).subscribe({
-        next: payment => {
-          this.downPaymentRange = payment.downPayment;
-          this.durationRange = payment.duration;
-          this.startPrice = Math.max(this.startPrice, payment.downPayment.min);
-          this.installment = Math.min(this.installment, payment.duration.max);
-          this.setRate(payment.interest * 100, payment.effectiveInterest * 100);
-        },
-        // Wayke unreachable: the inventory record's rate, else the Harmony fallback setting. With
-        // no fees, the effective rate is the nominal rate compounded monthly.
-        error: () => {
-          const rate = parseFloat(this.car.interestRate) || this.lkbService.getInterestRate();
-          this.setRate(rate, (Math.pow(1 + rate / 1200, 12) - 1) * 100);
-        }
-      });
+      this.lookup$.next();
     }, 100)
+  }
+
+  private applyPayment(payment: WaykePayment) {
+    // The first answer that arrives brings Wayke's slider bounds; keep both sliders inside them.
+    if (!this.downPaymentRange) {
+      this.downPaymentRange = payment.downPayment;
+      this.durationRange = payment.duration;
+      this.startPrice = Math.min(Math.max(this.startPrice, payment.downPayment.min), payment.downPayment.max);
+      this.installment = Math.min(this.installment, payment.duration.max);
+    }
+    this.setRate(payment.interest * 100, payment.effectiveInterest * 100);
+  }
+
+  /**
+   * Wayke unreachable before any rate is shown: the inventory record's rate, else the Harmony
+   * fallback setting. With no fees, the effective rate is the nominal rate compounded monthly.
+   */
+  private applyFallback() {
+    if (this.interestRate != null) return;
+    const rate = parseFloat(this.car.interestRate) || this.lkbService.getInterestRate();
+    this.setRate(rate, (Math.pow(1 + rate / 1200, 12) - 1) * 100);
   }
 
   private setRate(interest: number, effectiveInterest: number) {
@@ -104,7 +130,8 @@ export class LkbFinaceBoxComponent implements OnInit, AfterViewInit, OnDestroy {
     var monInt = annInt / 1200;
     var n = this.installment;
     var i = Math.pow((1 + monInt), n);
-    var payment = (p * monInt * i) / (i - 1) || 0;
+    // A 0% campaign rate would turn the annuity formula into 0/0.
+    var payment = monInt ? (p * monInt * i) / (i - 1) || 0 : p / n;
     return Math.round(payment);
   }
 

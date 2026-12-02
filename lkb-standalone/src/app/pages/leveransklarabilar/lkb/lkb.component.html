@@ -1,4 +1,7 @@
-<div *ngIf="onCars" class="leveransklara-bilar-container">
+<div *ngIf="loading" class="loading-container">
+    <mat-spinner></mat-spinner>
+</div>
+<div *ngIf="!loading && onCars" class="leveransklara-bilar-container">
     <div class="filter" [ngClass]="{'sidebar-active-filter': !this.lkbService.sideBar}">
         <app-lkb-filter [cars]="cars"></app-lkb-filter>
     </div>
@@ -6,7 +9,7 @@
         <app-lkb-resultview></app-lkb-resultview>
     </div>
 </div>
-<div *ngIf="!onCars" class="no-car-container">
+<div *ngIf="!loading && !onCars" class="no-car-container">
     <div class="title">
         Tyvärr kunde inga bilar hämtas
     </div>

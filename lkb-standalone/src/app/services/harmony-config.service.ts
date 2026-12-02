@@ -14,7 +14,6 @@ import { Injectable } from '@angular/core';
 export class HarmonyConfigService {
 
   public params: Record<string, string> = {};
-  private screensaverVideo: any = null;
   private screensaverOverlay: any = null;
 
   /** Resolves once the Harmony params have been read (immediately in dev, without a player). */
@@ -68,11 +67,11 @@ export class HarmonyConfigService {
 
         // Read separately from p(): that helper throws on a missing component/param, which would
         // abort this callback and skip loader.ready() entirely. Shipping a new main.js against a
-        // stale mframe.json is an easy mistake given the manual copy step, so an absent analytics
-        // param must degrade to the default rather than break the template.
+        // stale mframe.json is an easy mistake given the manual copy step, so an absent idle
+        // timeout must degrade to the default rather than break the template.
         try {
           this.params['SessionIdleTimeout'] =
-            p('Analytics Settings', 'SessionIdleTimeout').toString();
+            p('Screensaver Settings', 'SessionIdleTimeout').toString();
         } catch {
           console.warn('[HarmonyConfigService] SessionIdleTimeout not found in mframe — using the default.');
         }
@@ -81,8 +80,7 @@ export class HarmonyConfigService {
         // no screensaver and no countdown, never a broken template.
         try {
           // Media ids are kept exactly as Harmony gives them (not stringified), the way the Volvo
-          // navigation menu passes them to the player.
-          this.screensaverVideo = p('Screensaver Settings', 'ScreensaverVideo')[0] ?? null;
+          // navigation menu passes them to the player. The video itself is chosen in the overlay.
           this.screensaverOverlay = p('Screensaver Settings', 'ScreensaverOverlayTemplate')[0] ?? null;
           this.params['IdleCountdownSeconds'] = String(p('Screensaver Settings', 'IdleCountdownSeconds'));
         } catch {
@@ -173,12 +171,7 @@ export class HarmonyConfigService {
     return (this.params['ScreensaverEnabled'] ?? 'true').toLowerCase() !== 'false';
   }
 
-  /** Media id of the screensaver video, or null for no screensaver. */
-  get screensaverVideoId(): any {
-    return this.screensaverVideo;
-  }
-
-  /** Media id of the screensaver-overlay template instance that dismisses the screensaver. */
+  /** Media id of the LKB screensaver overlay instance: it names the video and dismisses the screensaver. */
   get screensaverOverlayId(): any {
     return this.screensaverOverlay;
   }

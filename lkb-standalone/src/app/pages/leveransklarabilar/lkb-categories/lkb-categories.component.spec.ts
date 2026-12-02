@@ -5,25 +5,25 @@ import { LkbService } from '../../../services/lkb.service';
 describe('LkbCategoriesComponent — waiting for the inventory', () => {
 
   function make() {
-    const inventoryLoaded$ = new BehaviorSubject<boolean>(false);
-    const lkbService = { inventoryLoaded$, getCategoryTypes: () => [] } as unknown as LkbService;
+    const startScreenUnlocked$ = new BehaviorSubject<boolean>(false);
+    const lkbService = { startScreenUnlocked$, getCategoryTypes: () => [] } as unknown as LkbService;
     const component = new LkbCategoriesComponent(lkbService, null, null, null);
     component.ngOnInit();
-    return { component, inventoryLoaded$ };
+    return { component, startScreenUnlocked$ };
   }
 
   it('keeps the categories locked until the startup load has finished', () => {
-    const { component, inventoryLoaded$ } = make();
+    const { component, startScreenUnlocked$ } = make();
     expect(component.loaded).toBeFalse();
 
-    inventoryLoaded$.next(true);
+    startScreenUnlocked$.next(true);
     expect(component.loaded).toBeTrue();
   });
 
   it('stops listening once the page is gone', () => {
-    const { component, inventoryLoaded$ } = make();
+    const { component, startScreenUnlocked$ } = make();
     component.ngOnDestroy();
-    inventoryLoaded$.next(true);
+    startScreenUnlocked$.next(true);
     expect(component.loaded).toBeFalse();
   });
 });

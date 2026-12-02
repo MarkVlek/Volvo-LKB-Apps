@@ -1,4 +1,4 @@
-import { TestBed } from '@angular/core/testing';
+import { TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
 import { LkbService } from './lkb.service';
 import { HarmonyConfigService } from './harmony-config.service';
@@ -309,4 +309,38 @@ describe('LkbService — Wayke ecom requests', () => {
     req.flush({ successful: true, response: { interest: 0.0755, effectiveInterest: 0.0782 } });
     expect(result.interest).toBe(0.0755);
   });
+});
+
+describe('LkbService — start screen loading limit', () => {
+
+  function make() {
+    const events: string[] = [];
+    const service = new LkbService({} as any, {} as any,
+      { track: (_u: boolean, _c: string, label: string) => events.push(label) } as any);
+    return { service, events };
+  }
+
+  it('unlocks the start screen after 10 s when the inventory never arrives', fakeAsync(() => {
+    const { service, events } = make();
+
+    tick(9999);
+    expect(service.startScreenUnlocked$.value).toBeFalse();
+
+    tick(1);
+    expect(service.startScreenUnlocked$.value).toBeTrue();
+    // Giving up waiting is not the same as "loaded and empty" — the list page keeps its spinner.
+    expect(service.inventoryLoaded$.value).toBeFalse();
+    expect(events.some(e => e.includes('not loaded after 10 s'))).toBeTrue();
+  }));
+
+  it('unlocks straight away when the inventory loads, and reports no timeout later', fakeAsync(() => {
+    const { service, events } = make();
+
+    (service as any).loadAllCars();   // no dealer configured → loads an empty inventory at once
+    expect(service.startScreenUnlocked$.value).toBeTrue();
+    expect(service.inventoryLoaded$.value).toBeTrue();
+
+    tick(10000);
+    expect(events.some(e => e.includes('not loaded after 10 s'))).toBeFalse();
+  }));
 });
